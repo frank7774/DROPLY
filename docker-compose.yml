@@ -1,0 +1,18 @@
+# docker compose up --build   →   http://localhost:4000  (la base de datos y las tareas arrancan solas)
+services:
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: droply, POSTGRES_PASSWORD: droply, POSTGRES_DB: droply }
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U droply"], interval: 5s, retries: 10 }
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgres://droply:droply@db:5432/droply
+      JWT_SECRET: ${JWT_SECRET:-cambia-este-secreto-largo}
+      WEB_URL: ${WEB_URL:-http://localhost:4000}
+      WORKER_EMBEBIDO: "true"
+    env_file: [{ path: .env, required: false }]
+    depends_on: { db: { condition: service_healthy } }
+    ports: ["4000:4000"]
+volumes: { pgdata: {} }

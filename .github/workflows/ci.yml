@@ -1,0 +1,25 @@
+name: ci
+on: { push: { branches: [main] }, pull_request: {} }
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: droply, POSTGRES_PASSWORD: droply, POSTGRES_DB: droply }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U droply" --health-interval 5s --health-retries 10
+    env: { DATABASE_URL: "postgres://droply:droply@localhost:5432/droply" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: cd backend && npm install
+      - run: cd backend && npm run db:init && npm test && npm run test:api
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: cd frontend && npm install && npm run build

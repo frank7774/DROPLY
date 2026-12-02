@@ -1,0 +1,68 @@
+# Blueprint de Render para Droply (Base de datos PostgreSQL + Backend Express + Frontend React/PWA)
+# Documentación: https://render.com/docs/blueprint-spec
+
+databases:
+  - name: droply-db
+    databaseName: droply
+    user: droply
+    plan: free # Nota: el plan gratuito de PostgreSQL en Render caduca tras 30 días; cambia a basic-256mb o usa Neon/Supabase externo si requieres permanencia indefinida.
+
+services:
+  - type: web
+    name: droply
+    runtime: node
+    plan: free
+    healthCheckPath: /api/v1/salud
+    buildCommand: npm install --prefix backend --omit=dev && npm install --prefix frontend --include=dev && npm run build --prefix frontend
+    startCommand: node backend/src/server.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: WORKER_EMBEBIDO
+        value: "true"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: droply-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CRON_SECRET
+        generateValue: true
+      # Usuario administrador inicial opcional (muy útil en plan Free sin acceso a Shell)
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Credenciales opcionales (también configurables desde Admin -> Integraciones sin redeploy)
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: IA_PROVEEDOR
+        value: gemini
+      - key: IA_API_KEY
+        sync: false
+      - key: WHATSAPP_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_ID
+        sync: false
+      - key: WHATSAPP_TEMPLATE
+        sync: false
+      - key: WHATSAPP_VERIFY_TOKEN
+        generateValue: true
+      - key: WHATSAPP_NUMERO
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_BOT_USERNAME
+        sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        generateValue: true
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "465"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false

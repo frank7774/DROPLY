@@ -1,0 +1,17 @@
+# Tareas frecuentes contra tu despliegue (el plan gratuito de Vercel solo permite 1 cron al día).
+# Define en GitHub → Settings → Secrets and variables → Actions:  APP_URL (https://tu-app.vercel.app)  y  CRON_SECRET (el mismo valor que en Vercel).
+name: cron
+on:
+  schedule: [{ cron: "*/15 * * * *" }]
+  workflow_dispatch: {}
+jobs:
+  tareas:
+    runs-on: ubuntu-latest
+    env: { APP_URL: "${{ secrets.APP_URL }}", CRON_SECRET: "${{ secrets.CRON_SECRET }}" }
+    steps:
+      - name: Refrescar precios
+        if: env.APP_URL != '' && env.CRON_SECRET != ''
+        run: curl -fsS -m 70 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/v1/cron/precios?ms=50000" || true
+      - name: Importar lote de ofertas
+        if: env.APP_URL != '' && env.CRON_SECRET != ''
+        run: curl -fsS -m 70 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/v1/cron/importar?ms=50000" || true
