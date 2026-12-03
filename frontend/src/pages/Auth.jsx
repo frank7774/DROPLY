@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api, DEMO } from '../services/api.js';
@@ -14,7 +14,8 @@ const Error = ({ m }) => m ? <p role="alert" className="rounded-lg bg-bad/10 px-
 
 export function Login() {
   const { login, entrar } = useAuth(); const nav = useNavigate(); const [consent, setConsent] = useState(false);
-  const conGoogle = async cred => { setErr(''); try { const r = await api.google(cred, consent); const u = entrar(r); nav(u.rol === 'admin' ? '/admin' : '/alertas'); } catch (x) { setErr(x.message); } };
+  const consentRef = useRef(consent); consentRef.current = consent;
+  const conGoogle = async cred => { setErr(''); try { const r = await api.google(cred, consentRef.current); const u = entrar(r); nav(u.rol === 'admin' ? '/admin' : '/alertas'); } catch (x) { setErr(x.message); } };
   const [correo, setCorreo] = useState(DEMO ? 'camila@droply.pe' : ''), [pass, setPass] = useState(DEMO ? 'Droply2026!' : ''), [err, setErr] = useState(''), [ocupado, setOcupado] = useState(false);
   const enviar = async e => { e.preventDefault(); setErr(''); setOcupado(true); try { const u = await login(correo, pass); nav(u.rol === 'admin' ? '/admin' : '/seguimientos'); } catch (x) { setErr(x.message); } finally { setOcupado(false); } };
   return (
@@ -31,13 +32,14 @@ export function Login() {
 }
 export function Registro() {
   const nav = useNavigate(); const [f, setF] = useState({ nombre: '', correo: '', contrasena: '', telefono: '', consentimiento: false }); const [err, setErr] = useState(''), [ok, setOk] = useState(null);
+  const consentRef = useRef(f.consentimiento); consentRef.current = f.consentimiento;
   const set = k => e => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
   const enviar = async e => { e.preventDefault(); setErr('');
     if (f.contrasena.length < 8) return setErr('La contraseña debe tener al menos 8 caracteres.');
     if (!f.consentimiento) return setErr('Debes aceptar el tratamiento de tus datos personales (Ley N.º 29733).');
     try { setOk(await api.registro({ ...f, telefono: f.telefono || undefined })); } catch (x) { setErr(x.message); } };
   const { entrar } = useAuth();
-  const conGoogle = async cred => { setErr(''); if (!f.consentimiento) return setErr('Marca la casilla de consentimiento para continuar con Google.'); try { entrar(await api.google(cred, true)); nav('/alertas'); } catch (x) { setErr(x.message); } };
+  const conGoogle = async cred => { setErr(''); if (!consentRef.current) return setErr('Marca la casilla de consentimiento para continuar con Google.'); try { entrar(await api.google(cred, true)); nav('/alertas'); } catch (x) { setErr(x.message); } };
   if (ok) return <Marco titulo="¡Cuenta creada!" sub="Un paso más"><p className="text-sm">{ok.mensaje}</p>
     {ok.token_verificacion && !DEMO && <Link className="btn-ghost mt-4 w-full" to={`/verificar?token=${ok.token_verificacion}`}>Verificar ahora (solo entorno de desarrollo)</Link>}
     <button className="btn-primary mt-3 w-full" onClick={() => nav('/ingresar')}>Ir a ingresar</button></Marco>;
