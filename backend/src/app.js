@@ -12,7 +12,11 @@ import { errores, noEncontrado } from './middlewares/index.js';
 export const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1); // detrás de Vercel/Render/nginx: IP real para el límite de peticiones
-app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: false }));
+app.use(helmet({
+  contentSecurityPolicy: false,
+  crossOriginResourcePolicy: false,
+  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' }
+}));
 app.use(cors({ origin: config.env === 'production' ? config.webUrl : true }));
 app.use(express.json({ limit: '100kb' }));
 app.use('/api/v1', rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: true, legacyHeaders: false }));
